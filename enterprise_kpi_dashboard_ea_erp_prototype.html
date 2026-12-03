@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <!-- Metadata viewport untuk tampilan responsif di berbagai ukuran layar -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise KPI Dashboard — EA × ERP (Topik 5)</title>
+
+  <!-- Tailwind CSS untuk layout modern dan responsif -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js untuk grafik tren, perbandingan divisi, dan mini sparkline -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Font Inter untuk keterbacaan antarmuka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Wadah grafik utama dengan tinggi terukur agar tidak melebar atau menumpuk */
+    .chart-box {
+      position: relative;
+      height: 310px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    /* Wadah mini sparkline pada kartu KPI dengan tinggi terkendali */
+    .sparkline-wrap {
+      position: relative;
+      height: 48px;
+      width: 100%;
+      min-width: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Notifikasi toast non-blocking -->
+  <div id="toastArea" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. HEADER BERSIH, IDENTITAS MAHASISWA, AKSI & FILTER INTERAKTIF     -->
+  <!-- ===================================================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+      <!-- Baris Atas: Judul Prototype + Kartu Identitas Mahasiswa -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <!-- Judul dan Konteks Tugas STI -->
+        <div class="xl:col-span-7 space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Topik 5 • KPI Organisasi &amp; Dasbor Visual
+            </span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              EA (4 Domain) × ERP
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            Enterprise KPI Dashboard — EA × ERP
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Pemantauan kinerja sistem ERP (<em>Order-to-Cash</em> &amp; <em>Inventory Management</em>) berbasis 4 domain <em>Enterprise Architecture</em>
+          </p>
+        </div>
+
+        <!-- Kartu Identitas Mahasiswa yang Rapi & Terstruktur -->
+        <aside
+          aria-label="Identitas Mahasiswa"
+          class="xl:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/90 p-3.5 sm:p-4 min-w-0"
+        >
+          <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200/80">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+              Identitas Mahasiswa
+            </span>
+            <span class="text-[11px] font-semibold text-slate-500">
+              Sistem &amp; Teknologi Informasi
+            </span>
+          </div>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div class="sm:col-span-2">
+              <dt class="text-[11px] text-slate-500 font-medium">Nama Lengkap</dt>
+              <dd class="font-bold text-slate-900 text-xs sm:text-sm break-words">Mahendra Devid Putra Anwar</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-slate-500 font-medium">Program Studi</dt>
+              <dd class="font-semibold text-slate-800">Ilmu Komputer</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] text-slate-500 font-medium">NIM / Angkatan</dt>
+              <dd class="font-semibold text-slate-800">2407792 • Angkatan 2024</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+
+      <!-- Baris Tengah: 2 Tab Utama + Tombol Ekspor CSV & Reset Data -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-slate-100">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start" role="tablist">
+          <button
+            type="button"
+            id="btnTabDashboard"
+            onclick="switchSection('dashboard')"
+            class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-2xs"
+          >
+            Dasbor KPI
+          </button>
+          <button
+            type="button"
+            id="btnTabEa"
+            onclick="switchSection('ea')"
+            class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900"
+          >
+            Pemetaan EA × ERP
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onclick="exportToCSV()"
+            class="inline-flex items-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors"
+          >
+            Ekspor CSV
+          </button>
+
+          <button
+            type="button"
+            onclick="resetDataset()"
+            class="inline-flex items-center rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors"
+          >
+            Reset Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Baris Bawah: Filter Interaktif (Periode, Divisi/Unit, Status, Pencarian SKU/Item) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-100">
+        <div>
+          <label for="filterPeriod" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Periode
+          </label>
+          <select
+            id="filterPeriod"
+            onchange="refreshAll()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="Semua" selected>Semua (Q1–Q4)</option>
+            <option value="Q1">Q1</option>
+            <option value="Q2">Q2</option>
+            <option value="Q3">Q3</option>
+            <option value="Q4">Q4</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterDivision" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Divisi / Unit
+          </label>
+          <select
+            id="filterDivision"
+            onchange="refreshAll()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="Semua Divisi" selected>Semua Divisi</option>
+            <option value="Sales & Order Fulfillment">Sales &amp; Order Fulfillment</option>
+            <option value="Inventory & Gudang">Inventory &amp; Gudang</option>
+            <option value="Finance & Ops">Finance &amp; Ops</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterStatus" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Status
+          </label>
+          <select
+            id="filterStatus"
+            onchange="renderOperationTable()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="ALL" selected>Semua Status</option>
+            <option value="Hijau">Hijau</option>
+            <option value="Kuning">Kuning</option>
+            <option value="Merah">Merah</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="searchSkuItem" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            Pencarian SKU / Item
+          </label>
+          <input
+            type="text"
+            id="searchSkuItem"
+            oninput="renderOperationTable()"
+            placeholder="Cari SKU, item, KPI, atau divisi..."
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA PROTOTYPE                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-7">
+
+    <!-- Indikator Filter Aktif -->
+    <div class="bg-white border border-slate-200 rounded-2xl px-4 sm:px-5 py-3.5 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 text-xs sm:text-sm">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+          <span>Periode: <strong id="summaryPeriod" class="text-slate-900">Semua (Q1–Q4)</strong></span>
+        </span>
+        <span class="hidden sm:inline text-slate-300">|</span>
+        <span>Divisi: <strong id="summaryDivision" class="text-slate-900">Semua Divisi</strong></span>
+      </div>
+      <span class="text-xs text-slate-500">
+        Perubahan nilai pada tabel otomatis memperbarui 4 kartu KPI dan grafik.
+      </span>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 1: DASBOR KPI UTAMA                                          -->
+    <!-- =================================================================== -->
+    <section id="section-dashboard" class="space-y-7">
+
+      <!-- 2. EMPAT KARTU KPI UTAMA ERP -->
+      <div id="kpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <!-- Diisi otomatis oleh JavaScript -->
+      </div>
+
+      <!-- 3. DUA GRAFIK INTERAKTIF CHART.JS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Grafik Tren Indeks Capaian (Q1-Q4) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-4 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Tren Indeks Capaian (Q1–Q4)</h2>
+              <p class="text-xs text-slate-500">Persentase capaian terhadap target (100% = target tercapai)</p>
+            </div>
+            <select
+              id="trendMetricSelector"
+              onchange="updateCharts()"
+              class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 shrink-0"
+            >
+              <option value="KPI-01">Order Fulfillment Rate</option>
+              <option value="KPI-02">Stockout Rate</option>
+              <option value="KPI-03">Inventory Turnover</option>
+              <option value="KPI-04">Avg Order Processing Time</option>
+            </select>
+          </div>
+          <div class="chart-box">
+            <canvas id="trendChartCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Grafik Perbandingan Capaian Antar Divisi -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-4 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Perbandingan Capaian Antar Divisi</h2>
+              <p class="text-xs text-slate-500">Indeks capaian (%) per divisi ERP pada periode terpilih</p>
+            </div>
+            <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 shrink-0">
+              Target = 100%
+            </span>
+          </div>
+          <div class="chart-box">
+            <canvas id="divisionChartCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. TABEL DATA OPERASIONAL ERP INTERAKTIF -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">
+              Data Operasional ERP (SKU / Proses Transaksi)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Tambah record baru, edit nilai aktual secara langsung, atau hapus baris data.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleAddRecordForm()"
+            class="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs sm:text-sm font-semibold shadow-2xs transition-colors"
+          >
+            + Tambah Record
+          </button>
+        </div>
+
+        <!-- Form Tambah Record Baru -->
+        <div id="addFormWrapper" class="hidden bg-slate-50 border-b border-slate-200 p-4 sm:p-5">
+          <form id="addRecordForm" onsubmit="handleAddRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+            <div>
+              <label for="inputSku" class="block text-xs font-semibold text-slate-700 mb-1">Kode SKU / Order</label>
+              <input
+                type="text"
+                id="inputSku"
+                required
+                placeholder="SKU-405"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="inputItem" class="block text-xs font-semibold text-slate-700 mb-1">Nama Item / Proses ERP</label>
+              <input
+                type="text"
+                id="inputItem"
+                required
+                placeholder="Fulfillment Pesanan Gudang Utama"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label for="inputDivision" class="block text-xs font-semibold text-slate-700 mb-1">Divisi</label>
+              <select
+                id="inputDivision"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Sales & Order Fulfillment">Sales &amp; Order Fulfillment</option>
+                <option value="Inventory & Gudang">Inventory &amp; Gudang</option>
+                <option value="Finance & Ops">Finance &amp; Ops</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="inputPeriod" class="block text-xs font-semibold text-slate-700 mb-1">Periode</label>
+              <select
+                id="inputPeriod"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Q1">Q1</option>
+                <option value="Q2">Q2</option>
+                <option value="Q3" selected>Q3</option>
+                <option value="Q4">Q4</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="inputKpiCode" class="block text-xs font-semibold text-slate-700 mb-1">Indikator KPI</label>
+              <select
+                id="inputKpiCode"
+                onchange="syncFormUnit()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="KPI-01">Order Fulfillment Rate (%)</option>
+                <option value="KPI-02">Stockout Rate (%)</option>
+                <option value="KPI-03">Inventory Turnover (x)</option>
+                <option value="KPI-04">Avg Order Processing Time (Jam)</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-2">
+              <label id="inputActualLabel" for="inputActual" class="block text-xs font-semibold text-slate-700 mb-1">
+                Nilai Aktual (%)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                id="inputActual"
+                required
+                placeholder="96.0"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onclick="toggleAddRecordForm(false)"
+                class="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 px-4 py-2 text-xs sm:text-sm font-medium"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs sm:text-sm font-semibold"
+              >
+                Simpan Record
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tabel Responsif -->
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-left">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-3.5 whitespace-nowrap">SKU / Kode</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Item / Proses ERP</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Divisi</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Periode</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">KPI</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Aktual</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Target</th>
+                <th class="px-4 py-3.5 whitespace-nowrap">Status</th>
+                <th class="px-4 py-3.5 whitespace-nowrap text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="operationTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm bg-white">
+              <!-- Diisi oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+          <span id="tableRowCount">Menampilkan 0 record</span>
+          <span>Status: Hijau = Tercapai | Kuning = Mendekati Batas | Merah = Kritis</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 2: PEMETAAN EA × ERP (4 DOMAIN ARCHITECTURE)                -->
+    <!-- =================================================================== -->
+    <section id="section-ea" class="hidden space-y-6">
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-1.5">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+          Enterprise Architecture × Sistem ERP
+        </span>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+          Pemetaan 4 Domain EA terhadap Modul ERP &amp; KPI Dashboard
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600 max-w-4xl leading-relaxed">
+          Setiap domain arsitektur menghubungkan proses operasional ERP (<em>Order-to-Cash</em> dan <em>Inventory Management</em>) dengan pengukuran indikator kinerja utama pada dasbor visual.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Business Architecture -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">1. Business Architecture</h3>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">Proses &amp; Target Bisnis</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Mengatur alur pemenuhan pesanan pelanggan (<em>Order-to-Cash</em>), pengendalian stok gudang (<em>Inventory Management</em>), serta standar layanan operasional di unit <em>Sales &amp; Order Fulfillment</em>, <em>Inventory &amp; Gudang</em>, dan <em>Finance &amp; Ops</em>.
+          </p>
+          <p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-100">
+            Kaitan KPI &amp; ERP: Menetapkan target ketepatan pengiriman (&ge; 95.0%), batas <em>stockout</em> (&le; 3.0%), perputaran stok (&ge; 4.0x), dan waktu proses order (&le; 6.0 Jam).
+          </p>
+        </div>
+
+        <!-- Data Architecture -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">2. Data Architecture</h3>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Struktur &amp; Konsistensi Data</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Menstandarkan atribut data transaksi dan indikator kinerja (`SKU`, `Item/Proses`, `Divisi`, `Periode Q1–Q4`, `Nilai Aktual`, `Target`, `Indeks Capaian`, dan `Status`).
+          </p>
+          <p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-100">
+            Kaitan KPI &amp; ERP: Menjaga keseragaman satuan metrik dan logika penentuan status (<em>Hijau</em>, <em>Kuning</em>, <em>Merah</em>) saat data diagregasi lintas periode maupun divisi.
+          </p>
+        </div>
+
+        <!-- Application Architecture -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">3. Application Architecture</h3>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700">Modul ERP &amp; Analitik</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Memisahkan peran modul transaksi <strong>ERP</strong> (pencatatan pesanan, mutasi stok, dan aktivitas keuangan/operasional) dengan aplikasi <strong>KPI Dashboard</strong> (agregasi metrik, grafik tren &amp; divisi, serta simulasi data).
+          </p>
+          <p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-100">
+            Kaitan KPI &amp; ERP: Modul ERP menjadi sumber data operasional, sedangkan KPI Dashboard menyajikan ringkasan performa dan simulasi perubahan nilai aktual.
+          </p>
+        </div>
+
+        <!-- Technology Architecture -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">4. Technology Architecture</h3>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Platform &amp; Visualisasi</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Memanfaatkan teknologi web (`HTML5`, `Tailwind CSS`, `JavaScript`, dan `Chart.js`) untuk menjalankan dasbor responsif di browser dengan pembaruan visual yang cepat.
+          </p>
+          <p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-100">
+            Kaitan KPI &amp; ERP: Menyediakan lapisan presentasi interaktif dan ekspor CSV yang dapat dikembangkan lebih lanjut menuju integrasi API/basis data ERP.
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDIT NILAI AKTUAL LANGSUNG                                      -->
+  <!-- ===================================================================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Edit Nilai Aktual</span>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Perbarui Nilai Aktual Record</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditModal()"
+          class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 leading-none"
+          aria-label="Tutup modal"
+        >
+          &times;
+        </button>
+      </div>
+
+      <form id="editRecordForm" onsubmit="handleSaveEdit(event)" class="space-y-3">
+        <input type="hidden" id="editRecordId" />
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1">
+          <div><span class="text-slate-500">SKU / Item:</span> <strong id="editItemSummary" class="text-slate-900"></strong></div>
+          <div><span class="text-slate-500">KPI &amp; Target:</span> <strong id="editKpiSummary" class="text-slate-900"></strong></div>
+        </div>
+
+        <div>
+          <label id="editActualLabel" for="editActualField" class="block text-xs font-semibold text-slate-700 mb-1">
+            Nilai Aktual Baru
+          </label>
+          <input
+            type="number"
+            step="0.1"
+            id="editActualField"
+            required
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeEditModal()"
+            class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 text-xs sm:text-sm font-medium"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs sm:text-sm font-semibold"
+          >
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FOOTER BERSIH -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Mahendra Devid Putra Anwar • NIM 2407792 • Ilmu Komputer 2024</span>
+      <span>Enterprise KPI Dashboard — Topik 5 (EA × ERP)</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: LOGIKA KPI, GRAFIK CHART.JS & MANAJEMEN DATA ERP           -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * Definisi 4 KPI Utama Sistem ERP.
+     * direction 'higher' => semakin tinggi semakin baik (target >= nilai target).
+     * direction 'lower'  => semakin rendah semakin baik (target <= nilai target).
+     */
+    const KPI_CONFIG = {
+      'KPI-01': {
+        code: 'KPI-01',
+        name: 'Order Fulfillment Rate',
+        unit: '%',
+        target: 95.0,
+        warning: 90.0,
+        direction: 'higher',
+        defaultDivision: 'Sales & Order Fulfillment',
+        subtitle: 'Ketepatan pemenuhan pesanan (Order-to-Cash)'
+      },
+      'KPI-02': {
+        code: 'KPI-02',
+        name: 'Stockout Rate',
+        unit: '%',
+        target: 3.0,
+        warning: 6.0,
+        direction: 'lower',
+        defaultDivision: 'Inventory & Gudang',
+        subtitle: 'Kekosongan stok saat permintaan (Inventory)'
+      },
+      'KPI-03': {
+        code: 'KPI-03',
+        name: 'Inventory Turnover',
+        unit: 'x',
+        target: 4.0,
+        warning: 3.0,
+        direction: 'higher',
+        defaultDivision: 'Finance & Ops',
+        subtitle: 'Perputaran persediaan & efisiensi modal kerja'
+      },
+      'KPI-04': {
+        code: 'KPI-04',
+        name: 'Avg Order Processing Time',
+        unit: 'Jam',
+        target: 6.0,
+        warning: 9.0,
+        direction: 'lower',
+        defaultDivision: 'Sales & Order Fulfillment',
+        subtitle: 'Rata-rata waktu pemrosesan order siap kirim'
+      }
+    };
+
+    const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'];
+    const DIVISIONS = [
+      'Sales & Order Fulfillment',
+      'Inventory & Gudang',
+      'Finance & Ops'
+    ];
+
+    /**
+     * Dataset awal operasional ERP (Q1-Q4) untuk 4 KPI di 3 divisi.
+     */
+    function createInitialDataset() {
+      return [
+        // Q1
+        { id: 'R-Q1-1', sku: 'ORD-101', item: 'Fulfillment Pesanan Reguler Q1', division: 'Sales & Order Fulfillment', period: 'Q1', kpiCode: 'KPI-01', actual: 92.4, target: 95.0 },
+        { id: 'R-Q1-2', sku: 'SKU-102', item: 'Stok Komponen Utama Gudang Q1', division: 'Inventory & Gudang', period: 'Q1', kpiCode: 'KPI-02', actual: 4.5, target: 3.0 },
+        { id: 'R-Q1-3', sku: 'FIN-103', item: 'Rotasi Persediaan Operasional Q1', division: 'Finance & Ops', period: 'Q1', kpiCode: 'KPI-03', actual: 3.5, target: 4.0 },
+        { id: 'R-Q1-4', sku: 'ORD-104', item: 'Siklus Proses Order Masuk Q1', division: 'Sales & Order Fulfillment', period: 'Q1', kpiCode: 'KPI-04', actual: 7.2, target: 6.0 },
+
+        // Q2
+        { id: 'R-Q2-1', sku: 'ORD-201', item: 'Fulfillment Pesanan Reguler Q2', division: 'Sales & Order Fulfillment', period: 'Q2', kpiCode: 'KPI-01', actual: 94.1, target: 95.0 },
+        { id: 'R-Q2-2', sku: 'SKU-202', item: 'Stok Komponen Utama Gudang Q2', division: 'Inventory & Gudang', period: 'Q2', kpiCode: 'KPI-02', actual: 3.4, target: 3.0 },
+        { id: 'R-Q2-3', sku: 'FIN-203', item: 'Rotasi Persediaan Operasional Q2', division: 'Finance & Ops', period: 'Q2', kpiCode: 'KPI-03', actual: 3.8, target: 4.0 },
+        { id: 'R-Q2-4', sku: 'ORD-204', item: 'Siklus Proses Order Masuk Q2', division: 'Sales & Order Fulfillment', period: 'Q2', kpiCode: 'KPI-04', actual: 6.4, target: 6.0 },
+
+        // Q3
+        { id: 'R-Q3-1', sku: 'ORD-301', item: 'Fulfillment Pesanan Reguler Q3', division: 'Sales & Order Fulfillment', period: 'Q3', kpiCode: 'KPI-01', actual: 95.8, target: 95.0 },
+        { id: 'R-Q3-2', sku: 'SKU-302', item: 'Stok Komponen Utama Gudang Q3', division: 'Inventory & Gudang', period: 'Q3', kpiCode: 'KPI-02', actual: 2.6, target: 3.0 },
+        { id: 'R-Q3-3', sku: 'FIN-303', item: 'Rotasi Persediaan Operasional Q3', division: 'Finance & Ops', period: 'Q3', kpiCode: 'KPI-03', actual: 4.2, target: 4.0 },
+        { id: 'R-Q3-4', sku: 'ORD-304', item: 'Siklus Proses Order Masuk Q3', division: 'Sales & Order Fulfillment', period: 'Q3', kpiCode: 'KPI-04', actual: 5.5, target: 6.0 },
+
+        // Q4
+        { id: 'R-Q4-1', sku: 'ORD-401', item: 'Fulfillment Pesanan Peak Q4', division: 'Sales & Order Fulfillment', period: 'Q4', kpiCode: 'KPI-01', actual: 94.6, target: 95.0 },
+        { id: 'R-Q4-2', sku: 'SKU-402', item: 'Stok Komponen Utama Gudang Q4', division: 'Inventory & Gudang', period: 'Q4', kpiCode: 'KPI-02', actual: 3.1, target: 3.0 },
+        { id: 'R-Q4-3', sku: 'FIN-403', item: 'Rotasi Persediaan Operasional Q4', division: 'Finance & Ops', period: 'Q4', kpiCode: 'KPI-03', actual: 4.4, target: 4.0 },
+        { id: 'R-Q4-4', sku: 'ORD-404', item: 'Siklus Proses Order Peak Q4', division: 'Sales & Order Fulfillment', period: 'Q4', kpiCode: 'KPI-04', actual: 6.1, target: 6.0 }
+      ];
+    }
+
+    // State aplikasi
+    let dataset = createInitialDataset();
+    let trendChartInstance = null;
+    let divisionChartInstance = null;
+    let sparklinesMap = {};
+
+    /**
+     * Menampilkan pesan toast non-blocking.
+     */
+    function notify(message, type = 'info') {
+      const area = document.getElementById('toastArea');
+      const palette = {
+        success: 'bg-emerald-700 text-white border-emerald-800',
+        warning: 'bg-amber-600 text-white border-amber-700',
+        info: 'bg-slate-800 text-white border-slate-900'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-lg transition-all ${palette[type] || palette.info}`;
+      toast.textContent = message;
+      area.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 2500);
+    }
+
+    /**
+     * Berpindah antar bagian Dasbor KPI dan Pemetaan EA × ERP.
+     */
+    function switchSection(target) {
+      const dashSection = document.getElementById('section-dashboard');
+      const eaSection = document.getElementById('section-ea');
+      const btnDash = document.getElementById('btnTabDashboard');
+      const btnEa = document.getElementById('btnTabEa');
+
+      if (target === 'ea') {
+        dashSection.classList.add('hidden');
+        eaSection.classList.remove('hidden');
+
+        btnEa.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-2xs';
+        btnDash.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+      } else {
+        eaSection.classList.add('hidden');
+        dashSection.classList.remove('hidden');
+
+        btnDash.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-2xs';
+        btnEa.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        updateCharts();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Menentukan status KPI ('Hijau', 'Kuning', atau 'Merah') sesuai arah capaian terbaik.
+     */
+    function evaluateStatus(kpiCode, actualValue) {
+      const cfg = KPI_CONFIG[kpiCode];
+      if (!cfg) return 'Kuning';
+
+      if (cfg.direction === 'higher') {
+        if (actualValue >= cfg.target) return 'Hijau';
+        if (actualValue >= cfg.warning) return 'Kuning';
+        return 'Merah';
+      } else {
+        if (actualValue <= cfg.target) return 'Hijau';
+        if (actualValue <= cfg.warning) return 'Kuning';
+        return 'Merah';
+      }
+    }
+
+    /**
+     * Menghitung indeks capaian terhadap target (%).
+     */
+    function computeAchievementPct(kpiCode, actualValue) {
+      const cfg = KPI_CONFIG[kpiCode];
+      if (!cfg || actualValue <= 0) return 0;
+
+      const pct = cfg.direction === 'higher'
+        ? (actualValue / cfg.target) * 100
+        : (cfg.target / actualValue) * 100;
+
+      return Number(pct.toFixed(1));
+    }
+
+    /**
+     * Mengembalikan styling badge status.
+     */
+    function getStatusStyle(status) {
+      if (status === 'Hijau') {
+        return { cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500', label: 'Hijau' };
+      }
+      if (status === 'Kuning') {
+        return { cls: 'bg-amber-100 text-amber-800 border-amber-200', dot: 'bg-amber-500', label: 'Kuning' };
+      }
+      return { cls: 'bg-rose-100 text-rose-800 border-rose-200', dot: 'bg-rose-500', label: 'Merah' };
+    }
+
+    /**
+     * Menghitung nilai aktual rata-rata KPI untuk periode dan divisi tertentu.
+     */
+    function getKpiValue(kpiCode, periodFilter, divisionFilter) {
+      let rows = dataset.filter(r =>
+        r.kpiCode === kpiCode &&
+        (periodFilter === 'Semua' || r.period === periodFilter) &&
+        (divisionFilter === 'Semua Divisi' || r.division === divisionFilter)
+      );
+
+      if (rows.length === 0) {
+        rows = dataset.filter(r =>
+          r.kpiCode === kpiCode &&
+          (periodFilter === 'Semua' || r.period === periodFilter)
+        );
+      }
+      if (rows.length === 0) {
+        rows = dataset.filter(r => r.kpiCode === kpiCode);
+      }
+
+      const avg = rows.length > 0
+        ? rows.reduce((acc, item) => acc + Number(item.actual), 0) / rows.length
+        : KPI_CONFIG[kpiCode].target;
+
+      return Number(avg.toFixed(1));
+    }
+
+    /**
+     * Merender 4 Kartu KPI Utama ERP lengkap dengan nilai aktual, target, selisih,
+     * indeks capaian (%), badge status otomatis, dan mini sparkline tren Q1-Q4.
+     */
+    function renderKpiCards() {
+      const periodFilter = document.getElementById('filterPeriod')?.value || 'Semua';
+      const divisionFilter = document.getElementById('filterDivision')?.value || 'Semua Divisi';
+      const grid = document.getElementById('kpiCardsGrid');
+      if (!grid) return;
+
+      Object.values(sparklinesMap).forEach(ch => ch.destroy());
+      sparklinesMap = {};
+
+      const codes = Object.keys(KPI_CONFIG);
+      grid.innerHTML = codes.map(code => {
+        const cfg = KPI_CONFIG[code];
+        const actual = getKpiValue(code, periodFilter, divisionFilter);
+        const diff = Number((actual - cfg.target).toFixed(1));
+        const sign = diff > 0 ? '+' : '';
+        const achPct = computeAchievementPct(code, actual);
+        const status = evaluateStatus(code, actual);
+        const badge = getStatusStyle(status);
+
+        const isGood = cfg.direction === 'higher' ? actual >= cfg.target : actual <= cfg.target;
+        const dirText = cfg.direction === 'higher' ? 'Target ↑ (Lebih Tinggi Baik)' : 'Target ↓ (Lebih Rendah Baik)';
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between gap-4 min-w-0">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-700">${cfg.code}</span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.cls} shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>
+                  ${badge.label}
+                </span>
+              </div>
+
+              <div class="space-y-1">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${cfg.name}</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">${cfg.subtitle}</p>
+              </div>
+
+              <div class="pt-1 flex items-baseline justify-between gap-3">
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight whitespace-nowrap">
+                  ${actual}<span class="text-xs sm:text-sm font-semibold text-slate-500 ml-1">${cfg.unit}</span>
+                </div>
+                <div class="text-right space-y-0.5">
+                  <div class="text-xs font-bold text-indigo-700 whitespace-nowrap">Indeks ${achPct}%</div>
+                  <div class="text-[11px] font-semibold ${isGood ? 'text-emerald-700' : 'text-rose-700'} whitespace-nowrap">
+                    ${sign}${diff} ${cfg.unit} vs target
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>Sparkline Q1–Q4</span>
+                <span class="font-medium text-slate-600">Target: ${cfg.direction === 'higher' ? '≥' : '≤'} ${cfg.target} ${cfg.unit}</span>
+              </div>
+              <div class="sparkline-wrap">
+                <canvas id="spark-${code}"></canvas>
+              </div>
+              <div class="text-[11px] text-slate-500 font-medium">${dirText}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      codes.forEach(code => {
+        const ctx = document.getElementById(`spark-${code}`).getContext('2d');
+        const series = QUARTERS.map(q => getKpiValue(code, q, divisionFilter));
+        const strokeColor = KPI_CONFIG[code].direction === 'higher' ? '#4f46e5' : '#0ea5e9';
+
+        sparklinesMap[code] = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: QUARTERS,
+            datasets: [{
+              data: series,
+              borderColor: strokeColor,
+              backgroundColor: 'rgba(79, 70, 229, 0.08)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { display: false }, y: { display: false } }
+          }
+        });
+      });
+    }
+
+    /**
+     * Memperbarui grafik tren indeks capaian (Q1-Q4) dan grafik perbandingan antar divisi.
+     */
+    function updateCharts() {
+      const periodFilter = document.getElementById('filterPeriod')?.value || 'Semua';
+      const divisionFilter = document.getElementById('filterDivision')?.value || 'Semua Divisi';
+      const selectedKpi = document.getElementById('trendMetricSelector')?.value || 'KPI-01';
+      const cfg = KPI_CONFIG[selectedKpi] || KPI_CONFIG['KPI-01'];
+
+      // 1. Grafik Tren Indeks Capaian Q1-Q4
+      const trendValues = QUARTERS.map(q => {
+        const val = getKpiValue(selectedKpi, q, divisionFilter);
+        return computeAchievementPct(selectedKpi, val);
+      });
+
+      const trendCanvas = document.getElementById('trendChartCanvas');
+      if (trendCanvas) {
+        const trendCtx = trendCanvas.getContext('2d');
+        if (trendChartInstance) trendChartInstance.destroy();
+
+        trendChartInstance = new Chart(trendCtx, {
+          type: 'line',
+          data: {
+            labels: QUARTERS,
+            datasets: [
+              {
+                label: `Indeks Capaian ${cfg.name} (%)`,
+                data: trendValues,
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                borderWidth: 2.5,
+                tension: 0.3,
+                fill: true,
+                pointRadius: 4,
+                pointBackgroundColor: '#4f46e5'
+              },
+              {
+                label: 'Target Acuan (100%)',
+                data: QUARTERS.map(() => 100),
+                borderColor: '#10b981',
+                borderDash: [6, 5],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+            },
+            scales: {
+              x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                suggestedMax: 120,
+                ticks: { font: { size: 11 }, callback: v => `${v}%` },
+                grid: { color: '#f1f5f9' }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Grafik Perbandingan Capaian Antar Divisi
+      const kpiKeys = Object.keys(KPI_CONFIG);
+      const colors = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b'];
+
+      const divDatasets = kpiKeys.map((code, idx) => ({
+        label: KPI_CONFIG[code].name,
+        data: DIVISIONS.map(div => {
+          const val = getKpiValue(code, periodFilter, div);
+          return computeAchievementPct(code, val);
+        }),
+        backgroundColor: colors[idx % colors.length],
+        borderRadius: 6,
+        maxBarThickness: 28
+      }));
+
+      const divCanvas = document.getElementById('divisionChartCanvas');
+      if (divCanvas) {
+        const divCtx = divCanvas.getContext('2d');
+        if (divisionChartInstance) divisionChartInstance.destroy();
+
+        divisionChartInstance = new Chart(divCtx, {
+          type: 'bar',
+          data: {
+            labels: DIVISIONS,
+            datasets: divDatasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+            },
+            scales: {
+              x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                suggestedMax: 120,
+                ticks: { font: { size: 11 }, callback: v => `${v}%` },
+                grid: { color: '#f1f5f9' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    /**
+     * Merender tabel data operasional ERP.
+     */
+    function renderOperationTable() {
+      const periodFilter = document.getElementById('filterPeriod')?.value || 'Semua';
+      const divisionFilter = document.getElementById('filterDivision')?.value || 'Semua Divisi';
+      const statusFilter = document.getElementById('filterStatus')?.value || 'ALL';
+      const query = (document.getElementById('searchSkuItem')?.value || '').trim().toLowerCase();
+
+      const tbody = document.getElementById('operationTableBody');
+      const countLabel = document.getElementById('tableRowCount');
+      if (!tbody || !countLabel) return;
+
+      const filtered = dataset.filter(rec => {
+        const matchPeriod = periodFilter === 'Semua' || rec.period === periodFilter;
+        const matchDiv = divisionFilter === 'Semua Divisi' || rec.division === divisionFilter;
+        const status = evaluateStatus(rec.kpiCode, rec.actual);
+        const matchStatus = statusFilter === 'ALL' || status === statusFilter;
+        const cfg = KPI_CONFIG[rec.kpiCode];
+        const matchQuery = !query ||
+          rec.sku.toLowerCase().includes(query) ||
+          rec.item.toLowerCase().includes(query) ||
+          rec.division.toLowerCase().includes(query) ||
+          cfg.name.toLowerCase().includes(query);
+
+        return matchPeriod && matchDiv && matchStatus && matchQuery;
+      });
+
+      countLabel.textContent = `Menampilkan ${filtered.length} dari ${dataset.length} record`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="px-4 py-8 text-center text-slate-500 text-sm">
+              Tidak ada record yang cocok dengan filter atau kata kunci pencarian.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(rec => {
+        const cfg = KPI_CONFIG[rec.kpiCode];
+        const status = evaluateStatus(rec.kpiCode, rec.actual);
+        const badge = getStatusStyle(status);
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">${rec.sku}</td>
+            <td class="px-4 py-3 font-medium text-slate-900 min-w-[180px]">${rec.item}</td>
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${rec.division}</td>
+            <td class="px-4 py-3 font-semibold text-slate-700 whitespace-nowrap">${rec.period}</td>
+            <td class="px-4 py-3 text-slate-700 font-medium whitespace-nowrap">${cfg.name}</td>
+            <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${rec.actual} ${cfg.unit}</td>
+            <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${cfg.direction === 'higher' ? '≥' : '≤'} ${rec.target} ${cfg.unit}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.cls}">
+                <span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>
+                ${badge.label}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+              <button
+                type="button"
+                onclick="openEditModal('${rec.id}')"
+                class="inline-flex items-center rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 text-xs font-semibold transition-colors"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onclick="deleteRecord('${rec.id}')"
+                class="inline-flex items-center rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-xs font-semibold transition-colors"
+              >
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Memperbarui seluruh komponen dasbor secara serentak.
+     */
+    function refreshAll() {
+      const periodFilter = document.getElementById('filterPeriod')?.value || 'Semua';
+      const divisionFilter = document.getElementById('filterDivision')?.value || 'Semua Divisi';
+
+      const summaryPeriodEl = document.getElementById('summaryPeriod');
+      const summaryDivisionEl = document.getElementById('summaryDivision');
+      if (summaryPeriodEl) summaryPeriodEl.textContent = periodFilter === 'Semua' ? 'Semua (Q1–Q4)' : periodFilter;
+      if (summaryDivisionEl) summaryDivisionEl.textContent = divisionFilter;
+
+      renderKpiCards();
+      updateCharts();
+      renderOperationTable();
+    }
+
+    /**
+     * Membuka/menutup form tambah record.
+     */
+    function toggleAddRecordForm(force = null) {
+      const wrapper = document.getElementById('addFormWrapper');
+      const shouldShow = force !== null ? force : wrapper.classList.contains('hidden');
+      if (shouldShow) {
+        wrapper.classList.remove('hidden');
+        syncFormUnit();
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Menyesuaikan label satuan & divisi bawaan pada form tambah record.
+     */
+    function syncFormUnit() {
+      const code = document.getElementById('inputKpiCode').value;
+      const cfg = KPI_CONFIG[code];
+      document.getElementById('inputActualLabel').textContent = `Nilai Aktual (${cfg.unit})`;
+      document.getElementById('inputActual').placeholder = `Target: ${cfg.target} ${cfg.unit}`;
+      document.getElementById('inputDivision').value = cfg.defaultDivision;
+    }
+
+    /**
+     * Menyimpan record operasional baru.
+     */
+    function handleAddRecord(event) {
+      event.preventDefault();
+
+      const sku = document.getElementById('inputSku').value.trim();
+      const item = document.getElementById('inputItem').value.trim();
+      const division = document.getElementById('inputDivision').value;
+      const period = document.getElementById('inputPeriod').value;
+      const kpiCode = document.getElementById('inputKpiCode').value;
+      const actualVal = parseFloat(document.getElementById('inputActual').value);
+
+      if (!sku || !item || Number.isNaN(actualVal)) {
+        notify('Mohon lengkapi seluruh field dengan nilai yang valid.', 'warning');
+        return;
+      }
+
+      const cfg = KPI_CONFIG[kpiCode];
+      dataset.unshift({
+        id: `R-${Date.now()}`,
+        sku,
+        item,
+        division,
+        period,
+        kpiCode,
+        actual: Number(actualVal.toFixed(1)),
+        target: cfg.target
+      });
+
+      document.getElementById('addRecordForm').reset();
+      toggleAddRecordForm(false);
+      refreshAll();
+      notify(`Record ${sku} berhasil ditambahkan.`, 'success');
+    }
+
+    /**
+     * Membuka modal edit nilai aktual untuk record tertentu.
+     */
+    function openEditModal(id) {
+      const rec = dataset.find(r => r.id === id);
+      if (!rec) return;
+
+      const cfg = KPI_CONFIG[rec.kpiCode];
+      document.getElementById('editRecordId').value = rec.id;
+      document.getElementById('editItemSummary').textContent = `${rec.sku} — ${rec.item}`;
+      document.getElementById('editKpiSummary').textContent =
+        `${cfg.name} (Target ${cfg.direction === 'higher' ? '≥' : '≤'} ${rec.target} ${cfg.unit})`;
+      document.getElementById('editActualLabel').textContent = `Nilai Aktual Baru (${cfg.unit})`;
+      document.getElementById('editActualField').value = rec.actual;
+
+      document.getElementById('editModal').classList.remove('hidden');
+      document.getElementById('editActualField').focus();
+    }
+
+    /**
+     * Menutup modal edit nilai aktual.
+     */
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    /**
+     * Menyimpan perubahan nilai aktual dan memperbarui kartu KPI & grafik.
+     */
+    function handleSaveEdit(event) {
+      event.preventDefault();
+      const id = document.getElementById('editRecordId').value;
+      const val = parseFloat(document.getElementById('editActualField').value);
+
+      if (Number.isNaN(val)) {
+        notify('Nilai aktual harus berupa angka.', 'warning');
+        return;
+      }
+
+      const idx = dataset.findIndex(r => r.id === id);
+      if (idx !== -1) {
+        dataset[idx].actual = Number(val.toFixed(1));
+        closeEditModal();
+        refreshAll();
+        notify(`Nilai ${dataset[idx].sku} diperbarui menjadi ${dataset[idx].actual} ${KPI_CONFIG[dataset[idx].kpiCode].unit}.`, 'success');
+      }
+    }
+
+    /**
+     * Menghapus record dari dataset.
+     */
+    function deleteRecord(id) {
+      const rec = dataset.find(r => r.id === id);
+      dataset = dataset.filter(r => r.id !== id);
+      refreshAll();
+      if (rec) {
+        notify(`Record ${rec.sku} dihapus.`, 'info');
+      }
+    }
+
+    /**
+     * Mereset dataset dan filter ke kondisi awal.
+     */
+    function resetDataset() {
+      dataset = createInitialDataset();
+      const periodEl = document.getElementById('filterPeriod');
+      const divEl = document.getElementById('filterDivision');
+      const statusEl = document.getElementById('filterStatus');
+      const searchEl = document.getElementById('searchSkuItem');
+      if (periodEl) periodEl.value = 'Semua';
+      if (divEl) divEl.value = 'Semua Divisi';
+      if (statusEl) statusEl.value = 'ALL';
+      if (searchEl) searchEl.value = '';
+      refreshAll();
+      notify('Data dan filter dikembalikan ke kondisi awal.', 'info');
+    }
+
+    /**
+     * Mengekspor ringkasan KPI dan data operasional ke berkas CSV.
+     */
+    function exportToCSV() {
+      const periodFilter = document.getElementById('filterPeriod')?.value || 'Semua';
+      const divisionFilter = document.getElementById('filterDivision')?.value || 'Semua Divisi';
+      const headers = [
+        'Tipe', 'Kode / SKU', 'Nama / Item', 'Divisi', 'Periode',
+        'Indikator KPI', 'Nilai Aktual', 'Satuan', 'Target', 'Indeks Capaian (%)', 'Status'
+      ];
+
+      const kpiSummaryRows = Object.keys(KPI_CONFIG).map(code => {
+        const cfg = KPI_CONFIG[code];
+        const actual = getKpiValue(code, periodFilter, divisionFilter);
+        const achPct = computeAchievementPct(code, actual);
+        const status = evaluateStatus(code, actual);
+
+        return [
+          'RINGKASAN_KPI',
+          code,
+          `"${cfg.name}"`,
+          `"${divisionFilter}"`,
+          `"${periodFilter}"`,
+          `"${cfg.name}"`,
+          actual,
+          cfg.unit,
+          cfg.target,
+          achPct,
+          status
+        ].join(',');
+      });
+
+      const detailRows = dataset.map(rec => {
+        const cfg = KPI_CONFIG[rec.kpiCode];
+        const achPct = computeAchievementPct(rec.kpiCode, rec.actual);
+        const status = evaluateStatus(rec.kpiCode, rec.actual);
+
+        return [
+          'DATA_OPERASIONAL',
+          `"${rec.sku.replace(/"/g, '""')}"`,
+          `"${rec.item.replace(/"/g, '""')}"`,
+          `"${rec.division}"`,
+          rec.period,
+          `"${cfg.name}"`,
+          rec.actual,
+          cfg.unit,
+          rec.target,
+          achPct,
+          status
+        ].join(',');
+      });
+
+      const csvContent = [headers.join(','), ...kpiSummaryRows, ...detailRows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'enterprise-kpi-dashboard-ea-erp.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      notify('File CSV berhasil diunduh.', 'success');
+    }
+
+    // Inisialisasi awal saat dokumen siap
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
